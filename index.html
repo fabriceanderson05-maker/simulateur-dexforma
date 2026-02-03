@@ -645,7 +645,6 @@
                     </div>
                     <div class="frost" id="frost"></div>
                     <div id="fan" style="font-size: 50px; text-align: center; margin-top: 35px; transition: color 0.3s ease;"><i class="fa-solid fa-fan" style="color: #00d1ff;"></i></div>
-                    <div id="fan" style="font-size: 50px; text-align: center; margin-top: 35px; transition: color 0.3s ease;"><i id="fan-icon" class="fa-solid fa-fan" style="color: #00d1ff;"></i></div>
                     <div style="text-align:center; font-size:11px; color:#aaa; margin-top:35px; font-weight:700; letter-spacing:1px;" id="extLabel">ÉVAPORATEUR</div>
                 </div>
 
@@ -1259,6 +1258,17 @@
         state.tExt = parseFloat(v);
         document.getElementById('txtTExt').innerText = v;
         logAction(`T° ext: ${v}°C`);
+        
+        // AUTOMATISME PÉDAGOGIQUE : Redémarrage automatique si on était en attente (Sécurité réarmée mais T° < 5°C)
+        // Si le système est verrouillé (isSafetyLocked) MAIS qu'il n'y a plus de panne active (flags false)
+        if (state.tExt >= 5 && state.isSafetyLocked && !state.pressostatHPTripped && !state.safetyShutdown) {
+            state.isSafetyLocked = false; // On déverrouille
+            if (!state.faultPump && !state.faultFlow && !state.faultSensor) {
+                state.freq = 15; // Kickstart
+            }
+            logAction('✅ Redémarrage automatique : Conditions T° > 5°C atteintes', 'success');
+            updateUI();
+        }
     }
 
     function resetSafety() {
@@ -1270,16 +1280,38 @@
         state.overheatAlertActive = false;
         state.safetyTimer = 0;
         
-        // Force la baisse de pression virtuelle pour permettre le redémarrage
-        state.hpBarSmooth = Math.min(state.hpBarSmooth, 20);
+        // 2. On réinitialise la pression (pour éviter que ça recoupe direct)
+        state.hpBarSmooth = 20; // On remet une valeur normale (ex: 20 bars)
         
+        // Réinitialisation des températures si elles bloquent le redémarrage (ex: Surchauffe résiduelle)
+        // 3. On libère le compresseur (Reset des températures pour débloquer la régul)
+        if (state.mode === 'winter' && state.tEauDepart > state.consigne) {
+            state.tEauDepart = state.consigne - 2; // On repasse sous la consigne pour déclencher la chauffe
+        } else if (state.mode === 'summer' && state.tEauDepart < state.consigne) {
+            state.tEauDepart = state.consigne + 2; // On repasse au-dessus de la consigne pour déclencher le froid
+        }
+
         document.getElementById('freezeAlert').style.display = 'none';
         document.getElementById('overheatAlert').style.display = 'none';
         document.getElementById('resetSafetyBtn').style.display = 'none';
         document.getElementById('resetSafetyBtn').classList.remove('btn-blink');
         
-        logAction('🔓 RÉARMEMENT SÉCURITÉ : Toutes les sécurités ont été réarmées manuellement', 'success');
-        logAction('✅ Système prêt à redémarrer (vérifier que toutes les pannes sont corrigées)', 'success');
+        // 3. LOGIQUE PÉDAGOGIQUE : Condition de redémarrage T° Ext >= 5°C
+        if (state.tExt >= 5) {
+            state.isSafetyLocked = false; // DÉVERROUILLAGE
+            
+            // Kickstart : On force une fréquence minimale pour relancer la machine immédiatement
+            if (!state.faultPump && !state.faultFlow && !state.faultSensor) {
+                state.freq = 15; 
+            }
+            logAction('🔓 SÉCURITÉ HP RÉARMÉE. Redémarrage validé (T° ext >= 5°C).', 'success');
+        } else {
+            state.isSafetyLocked = true; // RESTE VERROUILLÉ (En attente)
+            logAction('🔓 SÉCURITÉ RÉARMÉE mais en attente : T° ext < 5°C.', 'warning');
+            alert("Sécurité réarmée. Le compresseur démarrera quand la température extérieure sera >= 5°C.");
+        }
+        
+        updateUI();
     }
 
     function toggleFault(type) {
@@ -1352,7 +1384,6 @@
         const intLabel = document.getElementById('intLabel');
         const compressorLabel = document.getElementById('compressorLabel');
         const fanIcon = document.getElementById('fan').querySelector('i');
-        const fanIcon = document.getElementById('fan-icon');
         const unitInt = document.querySelector('.unit-int');
         
         if (state.mode === 'summer') {
@@ -1425,7 +1456,6 @@
         const compVisual = document.getElementById('compressorLabel');
         const pumpIcon = document.getElementById('pumpIcon');
         const fanIcon = document.getElementById('fan').querySelector('i');
-        const fanIcon = document.getElementById('fan-icon');
 
         // Animation du ventilateur
         if (isRunning) {
@@ -1562,15 +1592,35 @@
         else if (state.faultFlow || state.faultSensor) {
             state.freq = 0; // Arrêt compresseur
         } else if (!state.defrosting && !state.faultPump) {
-            // Régulation normale SEULEMENT si pompe OK et pas de sécurité
-            if (Math.abs(ecart) > 0.5) {
-                if (state.mode === 'winter') {
-                    if (ecart > 0.5) state.freq = Math.min(state.freq + 2, 100);
-                    else if (ecart < -0.5) state.freq = Math.max(state.freq - 3, 0);
+            // 1. PROTECTION HP (Priorité Absolue)
+            // Si HP > 40 bar, on réduit la fréquence de 5% par seconde (0.5 par cycle de 100ms)
+            if (state.hpBarSmooth > 40) {
+                state.freq = Math.max(0, state.freq - 0.5);
+            }
+            // 2. RÉGULATION INVERTER
+            else {
+                // Détection du besoin de puissance (Accélération)
+                // Hiver : Consigne > T° + 1 | Été : Consigne < T° - 1
+                let needPower = (state.mode === 'winter' && ecart > 1) || (state.mode === 'summer' && ecart < -1);
+                
+                // Détection du dépassement (Arrêt/Ralentissement fort)
+                // Hiver : T° > Consigne + 1 | Été : T° < Consigne - 1
+                let tooMuch = (state.mode === 'winter' && ecart < -1) || (state.mode === 'summer' && ecart > 1);
+
+                if (needPower) {
+                    // Hors bande : Accélération
+                    state.freq = Math.min(state.freq + 1, 100);
+                } else if (tooMuch) {
+                    // Dépassement large : Chute rapide
+                    state.freq = Math.max(0, state.freq - 2);
                 } else {
-                    // ÉTÉ : Inversion (Si T° > Consigne => Ecart < 0 => On accélère pour refroidir)
-                    if (ecart < -0.5) state.freq = Math.min(state.freq + 2, 100);
-                    else if (ecart > 0.5) state.freq = Math.max(state.freq - 3, 0);
+                    // BANDE PROPORTIONNELLE (+/- 1°C)
+                    // Règle : Chute progressive vers le minimum technique (25%)
+                    if (state.freq > 25) {
+                        state.freq -= 0.3; // Chute progressive
+                    } else if (state.freq < 25 && state.freq > 0) {
+                        state.freq += 0.1; // Stabilisation à 25%
+                    }
                 }
             }
         } else if (state.defrosting) {
@@ -1717,9 +1767,9 @@
             
             // Condensation - PANNE 2: Pompe bloquée → Mauvais échange
             // Conséquence : tCond MONTE → HP MONTE (relation P/T)
-            // MODIFICATION : Ecart max 7°C en fonctionnement normal (2 + 5)
-            let deltaCond = state.faultPump ? 25 : 2;
-            tCond = Math.min(65, state.tEauDepart + deltaCond + (state.freq/20));
+            // MODIFICATION : Pincement fixe de 4°C (T° Cond = T° Départ + 4°C)
+            let deltaCond = state.faultPump ? 25 : 4;
+            tCond = Math.min(65, state.tEauDepart + deltaCond);
             
             // PANNE 5: MANQUE DE GAZ → HP baisse aussi (moins de gaz à comprimer)
             // Mais surchauffe augmente (gaz moins dense)
