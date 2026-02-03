@@ -1,0 +1,2214 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Dexforma - PAC Air-Eau Expert</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { 
+            --main: #2196f3; 
+            --hot: #f44336; 
+            --cold: #00bcd4; 
+            --bg: #0e1116; 
+            --panel: #1c1f26; 
+            --border: #2a2e37;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body { 
+            background: var(--bg); 
+            color: #fff; 
+            font-family: 'Segoe UI', sans-serif; 
+            margin: 0;
+            padding: 0;
+            width: 100%;
+        }
+        
+        /* Header global */
+        .main-header {
+            background: linear-gradient(135deg, #1565c0, var(--main));
+            padding: 15px 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .main-header h1 {
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-family: 'Oswald', sans-serif;
+        }
+        
+        .main-header .subtitle {
+            font-size: 12px;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        
+        /* Layout principal - SYMÉTRIE PARFAITE */
+        .pac-container {
+            display: flex;
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 20px;
+            gap: 20px;
+            box-sizing: border-box;
+            align-items: flex-start;
+            overflow: visible;
+        }
+
+        .view, .controls { 
+            background: rgba(28, 31, 38, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 12px; 
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            max-width: 100%;
+        }
+        
+        .view { 
+            flex: 2; 
+            overflow: visible;
+        }
+        
+        .controls { 
+            flex: 1;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            min-width: 320px;
+            max-width: 450px;
+        }
+
+        .pac-visual { 
+            flex: 1;
+            position: relative; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(33,150,243,0.03), rgba(0,188,212,0.03));
+            min-height: 0;
+            overflow: hidden;
+            min-width: 0;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        /* Graphique - AGRANDIE (400px au lieu de 320px) */
+        .chart-section { 
+            height: 280px;
+            flex-shrink: 0;
+            background: rgba(0,0,0,0.3); 
+            border-top: 1px solid var(--border);
+            padding: 12px 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-section:not(:first-of-type) {
+            margin-top: 15px;
+        }
+        
+        .chart-section h4 { 
+            color: var(--main); 
+            font-size: 12px; 
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        #pressureChart, #tempChart { 
+            flex: 1;
+            max-height: 100%;
+        }
+
+        /* Journal de bord - En bas */
+        .logbook-section { 
+            background: rgba(0,0,0,0.4); 
+            border-top: 2px solid var(--main);
+            padding: 10px 15px;
+            height: 180px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            margin-top: 15px;
+        }
+        
+        .logbook-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 6px;
+        }
+        
+        .logbook-header h4 { 
+            color: var(--main);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .logbook-content { 
+            flex: 1; 
+            overflow-y: auto; 
+            font-family: 'Courier New', monospace; 
+            font-size: 12px; 
+            line-height: 1.6; 
+            background: rgba(0,0,0,0.3); 
+            border-radius: 4px; 
+            padding: 8px;
+            border: 1px solid rgba(33,150,243,0.2);
+        }
+        
+        .log-entry { 
+            margin: 2px 0; 
+            padding: 4px 8px; 
+            border-left: 2px solid var(--main); 
+            background: rgba(33,150,243,0.08); 
+            border-radius: 2px;
+        }
+        
+        .log-time { color: #64b5f6; font-weight: bold; }
+        .log-warning { border-left-color: #ff9800; background: rgba(255,152,0,0.08); }
+        .log-error { border-left-color: var(--hot); background: rgba(244,67,54,0.08); }
+        .log-success { border-left-color: #4caf50; background: rgba(76,175,80,0.08); }
+
+        /* Composants PAC - Schéma amélioré */
+        .pac-schema {
+            position: relative;
+            width: 700px;
+            height: 400px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .unit-ext { 
+            width: 160px; 
+            height: 180px; 
+            border: 4px solid #666; 
+            position: absolute; 
+            left: 50px; 
+            top: 110px; 
+            border-radius: 15px; 
+            background: linear-gradient(135deg, #2a2e37, #1c1f26);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        
+        .unit-ext::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            background: linear-gradient(135deg, rgba(0,188,212,0.3), rgba(33,150,243,0.3));
+            border-radius: 15px;
+            z-index: -1;
+            opacity: 0.5;
+        }
+        
+        .unit-int { 
+            width: 130px; 
+            height: 210px; 
+            border: 4px solid #666; 
+            position: absolute; 
+            left: 285px; 
+            top: 95px; 
+            border-radius: 10px; 
+            background: linear-gradient(135deg, #2a2e37, #1c1f26);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        
+        .unit-int::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            background: linear-gradient(135deg, rgba(33,150,243,0.3), rgba(244,67,54,0.3));
+            border-radius: 10px;
+            z-index: -1;
+            opacity: 0.5;
+        }
+        
+        .unit-int.summer-mode::before {
+            background: linear-gradient(135deg, rgba(33,150,243,0.3), rgba(0,188,212,0.3));
+        }
+        
+        .radiator { 
+            width: 140px; 
+            height: 100px; 
+            border: 3px solid #666; 
+            position: absolute; 
+            right: 50px; 
+            top: 150px; 
+            background: repeating-linear-gradient(90deg, #2a2e37, #2a2e37 12px, #383c45 12px, #383c45 24px); 
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        
+        .radiator::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(135deg, rgba(244,67,54,0.2), rgba(255,152,0,0.2));
+            border-radius: 10px;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        /* Givre */
+        .frost { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: linear-gradient(135deg, rgba(200,230,255,0.4), rgba(150,200,255,0.3)); 
+            border-radius: 12px; 
+            opacity: 0; 
+            transition: opacity 1s;
+            pointer-events: none;
+        }
+        .frost.active { opacity: 1; }
+
+        /* Tuyauterie améliorée */
+        .pipe { 
+            position: absolute; 
+            height: 14px; 
+            border-radius: 7px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.5), inset 0 1px 3px rgba(255,255,255,0.2);
+        }
+        
+        .pipe-flow { 
+            position: absolute; 
+            width: 100%; 
+            height: 100%; 
+            top: 0; 
+            left: 0; 
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent); 
+            background-size: 60px 100%; 
+            animation: flow 1.2s linear infinite; 
+            display: none;
+            border-radius: 7px;
+        }
+        
+        .pipe-flow.cold {
+            background: linear-gradient(90deg, transparent, rgba(179, 229, 252, 0.7), transparent);
+        }
+        
+        @keyframes flow { 
+            from { background-position: 0 0; } 
+            to { background-position: 60px 0; } 
+        }
+
+        /* Badges et status */
+        .mode-badge { 
+            position: absolute; 
+            top: 15px; 
+            right: 15px; 
+            background: var(--hot); 
+            color: white; 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+            font-size: 11px; 
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .mode-badge.summer { background: var(--cold); }
+
+        .mode-badge i {
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .status-defrost { 
+            position: absolute; 
+            bottom: 15px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            background: rgba(0,188,212,0.2); 
+            border: 2px solid var(--cold); 
+            color: var(--cold); 
+            padding: 8px 20px; 
+            border-radius: 8px; 
+            font-size: 12px; 
+            font-weight: bold; 
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,188,212,0.4);
+        }
+        
+        /* Alertes de sécurité critiques */
+        .safety-alert {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(244, 67, 54, 0.95);
+            border: 3px solid #ff1744;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.7);
+            z-index: 100;
+            text-align: center;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.3; }
+        }
+
+        /* Colonne de droite - Controls */
+        .controls-header {
+            background: rgba(0,0,0,0.3);
+            padding: 15px 20px;
+            border-bottom: 2px solid var(--main);
+        }
+        
+        .controls-header h2 {
+            font-size: 16px;
+            color: var(--main);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        
+        .controls-body {
+            padding: 20px;
+        }
+
+        /* Sections */
+        .section { 
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        h3 { 
+            color: var(--main); 
+            font-size: 12px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(33,150,243,0.3);
+        }
+
+        /* Gauges uniformisées */
+        .gauge { 
+            background: rgba(0,0,0,0.4); 
+            padding: 9px 11px; 
+            border-radius: 6px; 
+            margin-bottom: 6px; 
+            border-left: 3px solid var(--main); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 11px;
+        }
+        
+        .val { 
+            color: var(--main); 
+            font-weight: bold; 
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        /* Inputs uniformisés */
+        input[type=range] { 
+            width: 100%; 
+            margin: 8px 0 10px 0; 
+            accent-color: var(--main);
+            height: 6px;
+        }
+        
+        input[type=number] { 
+            width: 70px; 
+            padding: 5px; 
+            background: rgba(0,0,0,0.4); 
+            border: 1px solid var(--border); 
+            color: var(--main); 
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+        }
+        
+        label { 
+            font-size: 11px; 
+            display: block; 
+            margin-top: 6px;
+            color: #ccc;
+        }
+
+        /* Boutons UNIFORMISÉS - TOUS IDENTIQUES */
+        button { 
+            width: 100%; 
+            padding: 11px 12px;
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            transition: all 0.3s; 
+            margin-top: 6px; 
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-sizing: border-box;
+        }
+        
+        .btn-main { 
+            background: var(--main); 
+            color: white;
+            box-shadow: 0 3px 10px rgba(33,150,243,0.3);
+        }
+        
+        .btn-main:hover { 
+            background: #1976d2;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(33,150,243,0.4);
+        }
+        
+        .btn-fault { 
+            background: rgba(244,67,54,0.1); 
+            color: #ff5252; 
+            border: 2px solid rgba(244,67,54,0.3);
+        }
+        
+        .btn-fault.active { 
+            background: var(--hot); 
+            color: white;
+            border-color: var(--hot);
+            box-shadow: 0 3px 10px rgba(244,67,54,0.4);
+        }
+        
+        .btn-fault:hover:not(.active) {
+            background: rgba(244,67,54,0.2);
+            border-color: rgba(244,67,54,0.5);
+        }
+        
+        .btn-mode { 
+            background: rgba(0,188,212,0.1); 
+            color: var(--cold); 
+            border: 2px solid rgba(0,188,212,0.3);
+        }
+        
+        .btn-mode.winter { 
+            background: rgba(244,67,54,0.1); 
+            color: var(--hot); 
+            border: 2px solid rgba(244,67,54,0.3);
+        }
+        
+        .btn-mode:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn-pdf { 
+            background: linear-gradient(135deg, #43a047, #66bb6a);
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(67,160,71,0.4);
+        }
+        
+        .btn-pdf:hover { 
+            background: linear-gradient(135deg, #388e3c, #43a047);
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(67,160,71,0.5);
+        }
+
+        /* Animation bouton sécurité */
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.7); transform: scale(1); }
+            70% { box-shadow: 0 0 0 10px rgba(244, 67, 54, 0); transform: scale(1.02); }
+            100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); transform: scale(1); }
+        }
+        
+        .btn-blink {
+            animation: pulse-red 1.5s infinite;
+            background: linear-gradient(135deg, #d32f2f, #f44336) !important;
+        }
+
+        /* LEDs Indicateurs */
+        .led {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #37474f;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+            display: inline-block;
+            margin-right: 6px;
+            transition: all 0.3s;
+            border: 1px solid #222;
+        }
+        
+        .led.on {
+            background-color: #00e676;
+            box-shadow: 0 0 6px #00e676, inset 0 0 2px #fff;
+        }
+        
+        .led.err {
+            background-color: #f44336;
+            box-shadow: 0 0 6px #f44336;
+        }
+
+        /* Animation texte clignotant */
+        @keyframes text-blink-anim {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .alert { 
+            border-left-color: var(--hot); 
+            color: var(--hot); 
+            font-size: 10px; 
+            margin-top: 8px; 
+            display: none; 
+            padding: 8px; 
+            background: rgba(244,67,54,0.1); 
+            border-radius: 6px;
+            border: 1px solid rgba(244,67,54,0.3);
+        }
+
+        /* Champs éditables */
+        .editable-val {
+            cursor: text;
+            border-bottom: 1px dashed rgba(255,255,255,0.4);
+            transition: all 0.2s;
+            padding: 0 2px;
+        }
+        .editable-val:hover {
+            background: rgba(255,255,255,0.1);
+            border-bottom: 1px solid var(--main);
+        }
+        .editable-val:focus {
+            background: rgba(255,255,255,0.2);
+            outline: none;
+            border-bottom: 2px solid var(--main);
+            color: #fff;
+        }
+
+        /* Scrollbar custom */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb { background: var(--main); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #1976d2; }
+
+    </style>
+</head>
+<body>
+
+<div class="main-header">
+    <div>
+        <h1>DEXFORMA | Simulateur Thermodynamique v1.0</h1>
+        <div class="subtitle">Simulateur PAC Air-Eau - Centre de Contrôle Professionnel</div>
+    </div>
+    <div style="text-align: right; font-size: 11px; opacity: 0.8;">
+        <div id="currentTime"></div>
+    </div>
+</div>
+
+<div class="pac-container">
+    <!-- ZONE GAUCHE - VIEW -->
+    <div class="view">
+        <!-- Schéma technique PAC centré -->
+        <div class="pac-visual">
+            <div class="mode-badge" id="modeBadge"><i class="fa-solid fa-fan"></i> MODE HIVER</div>
+            
+            <div class="pac-schema">
+                <div class="unit-ext">
+                    <div style="position:absolute; top:10px; left:10px; display:flex; align-items:center;">
+                        <div class="led" id="ledComp"></div>
+                        <span style="font-size:9px; color:#aaa; font-weight:bold;">COMP.</span>
+                    </div>
+                    <div class="frost" id="frost"></div>
+                    <div id="fan" style="font-size: 50px; text-align: center; margin-top: 35px; transition: color 0.3s ease;"><i class="fa-solid fa-fan" style="color: #00d1ff;"></i></div>
+                    <div id="fan" style="font-size: 50px; text-align: center; margin-top: 35px; transition: color 0.3s ease;"><i id="fan-icon" class="fa-solid fa-fan" style="color: #00d1ff;"></i></div>
+                    <div style="text-align:center; font-size:11px; color:#aaa; margin-top:35px; font-weight:700; letter-spacing:1px;" id="extLabel">ÉVAPORATEUR</div>
+                </div>
+
+                <div class="unit-int">
+                    <div style="text-align:center; font-size:11px; color:#aaa; margin-top:12px; font-weight:700; letter-spacing:1px; display:none;" id="intLabel">CONDENSEUR</div>
+                    <div style="position:absolute; top:10px; left:10px; display:flex; align-items:center;">
+                        <div class="led" id="ledPump"></div>
+                        <span style="font-size:9px; color:#aaa; font-weight:bold;">POMPE</span>
+                    </div>
+                    <div id="pumpIcon" style="text-align:center; margin-top:70px; font-size:28px; opacity:0.3;">🔄</div>
+                    <div style="text-align:center; font-size:10px; color:#64b5f6; margin-top:20px; font-weight:600;" id="compressorLabel">UNITÉ INTÉRIEUR</div>
+                </div>
+
+                <div class="radiator">
+                    <div style="text-align:center; font-size:10px; color:#aaa; margin-top:40px; font-weight:700; letter-spacing:1px;" id="emitterLabel">ÉMETTEUR</div>
+                </div>
+
+                <div class="pipe" style="left:210px; top:150px; width:75px; background: var(--hot);" id="pipe1"><div class="pipe-flow"></div></div>
+                <div class="pipe" style="left:210px; top:240px; width:75px; background: var(--cold);" id="pipe2"><div class="pipe-flow"></div></div>
+
+                <div class="pipe" style="left:415px; top:150px; width:95px; background: #d32f2f;" id="pipe3"><div class="pipe-flow"></div></div>
+                <div class="pipe" style="left:415px; top:240px; width:95px; background: #1976d2;" id="pipe4"><div class="pipe-flow"></div></div>
+
+                <div class="status-defrost" id="defrostStatus">⚡ DÉGIVRAGE EN COURS...</div>
+                
+                <!-- Alertes de sécurité critiques -->
+                <div class="safety-alert" id="freezeAlert">⚠️ ALERTE : RISQUE DE GEL ÉCHANGEUR</div>
+                <div class="safety-alert" id="overheatAlert">⚠️ ALERTE : SURCHAUFFE HAUTE PRESSION</div>
+            </div>
+        </div>
+
+        <!-- Graphique temps réel - Pressions -->
+        <div class="chart-section">
+            <h4>📊 Pressions Circuit Frigorifique - Temps Réel</h4>
+            <canvas id="pressureChart"></canvas>
+        </div>
+
+        <!-- Graphique temps réel - Températures -->
+        <div class="chart-section">
+            <h4>🌡️ Évolution des Températures (°C)</h4>
+            <canvas id="tempChart"></canvas>
+        </div>
+
+        <!-- Journal de bord -->
+        <div class="logbook-section">
+            <div class="logbook-header">
+                <h4>📋 Journal d'Événements</h4>
+                <button class="btn-main" onclick="clearLogs()" style="width: auto; padding: 5px 10px; font-size: 9px;">Effacer</button>
+            </div>
+            <div class="logbook-content" id="logbook"></div>
+        </div>
+    </div>
+
+    <!-- ZONE DROITE - CONTROLS -->
+    <div class="controls">
+        <div class="controls-header">
+            <h2>⚙️ Tableau de Bord</h2>
+        </div>
+        
+        <div class="controls-body">
+            <div class="section">
+                <h3>🌡️ Performance & Cycles</h3>
+                <div class="gauge"><span id="lblCOP">COP Actuel</span> <span id="copDisp" class="val" style="transition: color 0.3s;">--</span></div>
+                <div class="gauge"><span>Puis. Thermique</span> <span id="pCalDisp" class="val">0</span> kW</div>
+                <div class="gauge"><span>T° Départ</span> <span id="tDepDisp" class="val">--</span> °C</div>
+                <div class="gauge"><span>T° Retour</span> <span id="tRetDisp" class="val">--</span> °C</div>
+                <div class="gauge"><span>Consigne Loi d'Eau</span> <span id="consDisp" class="val editable-val" contenteditable="true">--</span> °C</div>
+            </div>
+            
+            <div class="section">
+                <h3>⚙️ Circuit Frigorigène (R32)</h3>
+                <div class="gauge" style="border-left-color: var(--hot);"><span>Pression HP</span> <span id="hpDisp" class="val" style="transition: color 0.3s;">--</span> bar</div>
+                <div id="hpWarning" style="font-size: 8px; color: #ff5252; margin: -4px 0 6px 15px; display: none;">⚠️ Pressostat HP : 44 bar (max)</div>
+                <div class="gauge" style="border-left-color: var(--cold);"><span>Pression BP</span> <span id="bpDisp" class="val" style="color: #4fc3f7;">--</span> bar</div>
+                <div id="bpWarning" style="font-size: 8px; color: #ffa726; margin: -4px 0 6px 15px; display: none;">⚠️ Alerte : Basse Pression Anormale (Risque de Givrage)</div>
+                <div class="gauge"><span>T° Évaporation</span> <span id="tEvapDisp" class="val">--</span> °C</div>
+                <div class="gauge"><span>T° Condensation</span> <span id="tCondDisp" class="val">--</span> °C</div>
+                
+                <div style="background: rgba(33,150,243,0.1); padding: 8px; border-radius: 6px; margin-top: 10px; border-left: 3px solid var(--main);">
+                    <div style="font-size: 9px; color: #64b5f6; font-weight: bold; margin-bottom: 4px;">📚 LOI DE SATURATION R32</div>
+                    <div style="font-size: 9px; color: #aaa; line-height: 1.5;">
+                        • T° Cond ↑ → HP ↑<br>
+                        • T° Évap ↓ → BP ↓<br>
+                        <span style="color: var(--main);">Relation directe P/T</span>
+                    </div>
+                </div>
+                
+                <div style="background: rgba(76,175,80,0.1); padding: 6px; border-radius: 6px; margin-top: 8px; border-left: 3px solid #4caf50;">
+                    <div style="font-size: 8px; color: #81c784; line-height: 1.4;">
+                        ✅ <strong>R32 (HFC)</strong> - Fluide réglementaire<br>
+                        ⛔ R22 (HCFC) - Interdit depuis 2015<br>
+                        <span style="color: #66bb6a;">Règlement EU F-Gaz 517/2014</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>🎮 Pilotage</h3>
+                <label>Température Extérieure : <span id="txtTExt" class="val editable-val" contenteditable="true">7</span>°C</label>
+                <input type="range" min="-15" max="35" value="7" oninput="updateTExt(this.value)">
+                
+                <label style="margin-top:10px;">Fréquence Compresseur : <span id="txtFreq" class="val">0</span>%</label>
+                <div style="font-size:9px; color:var(--main); margin-top:4px;">⚙️ Régulation Inverter active</div>
+            </div>
+
+            <div class="section">
+                <h3>📐 Loi d'Eau <span id="loiEauStatus" style="color: #69f0ae; font-size: 9px; font-weight: bold; background: rgba(105, 240, 174, 0.1); padding: 2px 5px; border-radius: 4px; vertical-align: middle; margin-left: 8px;">MODE AUTO</span></h3>
+                <label>Pente : <span id="pente" class="val editable-val" contenteditable="true">1.5</span> °C/°C</label>
+                <label>Pied de courbe : <span id="pied" class="val editable-val" contenteditable="true">30</span> °C</label>
+            </div>
+
+            <div class="section">
+                <h3>🔄 Mode de Fonctionnement</h3>
+                <button id="modeBtn" class="btn-mode winter" onclick="toggleMode()">Basculer en Mode ÉTÉ</button>
+            </div>
+
+            <div class="section">
+                <h3>🛠️ Diagnostics Pannes</h3>
+                <button id="faultEvap" class="btn-fault" onclick="toggleFault('evap')">⚠️ Échangeur extérieur encrassé</button>
+                <button id="faultPump" class="btn-fault" onclick="toggleFault('pump')">⚠️ Pompe circulation bloquée</button>
+                <button id="faultFlow" class="btn-fault" onclick="toggleFault('flow')">⚠️ Défaut Débitmètre</button>
+                <button id="faultSensor" class="btn-fault" onclick="toggleFault('sensor')">⚠️ Sonde T° défaillante</button>
+                <button id="faultGas" class="btn-fault" onclick="toggleFault('gas')">⚠️ Fuite / Manque de Gaz</button>
+
+                <div id="alertBox" class="alert"></div>
+                
+                <!-- BOUTON RÉARMEMENT SÉCURITÉ -->
+                <button id="resetSafetyBtn" class="btn-main" onclick="resetSafety()" style="display: none; background: linear-gradient(135deg, #ff6f00, #ff9800); margin-top: 15px;">
+                    🔓 RÉARMER SÉCURITÉ
+                </button>
+            </div>
+
+            <div class="section">
+                <button class="btn-pdf" onclick="generatePDF()">📄 Générer Rapport PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let state = {
+        tExt: 7,
+        tEauRetour: 30,
+        tEauDepart: 30,
+        consigne: 45,
+        freq: 0,
+        faultEvap: false,
+        faultPump: false,
+        faultFlow: false,
+        faultSensor: false,
+        faultGas: false, // NOUVELLE PANNE : Manque de gaz
+        rotation: 0,
+        mode: 'winter',
+        pente: 1.2,
+        pied: 35,
+        defrosting: false,
+        defrostTimer: 0,
+        frostLevel: 0,
+        logs: [],
+        alerts: [],
+        hpHistory: [],
+        bpHistory: [],
+        tExtHistory: [],
+        tDepHistory: [],
+        tRetHistory: [],
+        timeLabels: [],
+        chartTime: 0,
+        // Variables de sécurité
+        freezeAlertActive: false,
+        overheatAlertActive: false,
+        safetyTimer: 0,
+        safetyShutdown: false,
+        pressostatHPTripped: false,
+        isSafetyLocked: false, // NOUVEAU : Verrouillage global sécurité
+        // Variables pour inertie/lissage
+        hpBarSmooth: 10,
+        bpBarSmooth: 5,
+        copSmooth: 3.5,
+        tDepSmooth: 30,
+        tRetSmooth: 30
+    };
+
+    let pressureChart = null;
+    let tempChart = null;
+
+    // ============================================================================
+    // FONCTION DE LISSAGE - INERTIE THERMIQUE/PRESSION
+    // ============================================================================
+    // Les valeurs réelles tendent progressivement vers leur cible
+    // Simule l'inertie physique des systèmes thermiques
+    // ============================================================================
+    function smooth(current, target, factor = 0.1) {
+        // factor = vitesse de convergence (0.1 = lent, 0.5 = rapide)
+        return current + (target - current) * factor;
+    }
+
+    // Horloge
+    setInterval(() => {
+        document.getElementById('currentTime').innerText = new Date().toLocaleTimeString('fr-FR');
+    }, 1000);
+
+    // --- GRAPHIQUES ---
+    function initChart() {
+        const ctx = document.getElementById('pressureChart').getContext('2d');
+        
+        pressureChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: state.timeLabels,
+                datasets: [
+                    {
+                        label: 'HP (bar)',
+                        data: state.hpHistory,
+                        borderColor: '#f44336',
+                        backgroundColor: 'rgba(244, 67, 54, 0.15)',
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: true
+                    },
+                    {
+                        label: 'BP (bar)',
+                        data: state.bpHistory,
+                        borderColor: '#00bcd4',
+                        backgroundColor: 'rgba(0, 188, 212, 0.15)',
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: '#fff',
+                            font: { size: 12, weight: 'bold', family: 'Segoe UI' },
+                            boxWidth: 15,
+                            padding: 15,
+                            usePointStyle: true,
+                            pointStyle: 'rectRounded'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        display: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#888',
+                            font: { size: 9 },
+                            maxTicksLimit: 8
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: 60,
+                        ticks: {
+                            color: '#aaa',
+                            font: { size: 10 },
+                            callback: function(value) {
+                                return value + ' bar';
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.08)',
+                            drawBorder: false
+                        }
+                    }
+                },
+                animation: false
+            }
+        });
+
+        // Graphique des Températures
+        const ctxTemp = document.getElementById('tempChart').getContext('2d');
+        tempChart = new Chart(ctxTemp, {
+            type: 'line',
+            data: {
+                labels: state.timeLabels,
+                datasets: [
+                    { label: 'T° Départ', data: state.tDepHistory, borderColor: '#f44336', tension: 0.4, pointRadius: 0, fill: false, borderWidth: 2 },
+                    { label: 'T° Retour', data: state.tRetHistory, borderColor: '#ff9800', tension: 0.4, pointRadius: 0, fill: false, borderWidth: 2 },
+                    { label: 'T° Ext', data: state.tExtHistory, borderColor: '#9e9e9e', borderDash: [5, 5], tension: 0.4, pointRadius: 0, fill: false, borderWidth: 2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: '#fff',
+                            font: { size: 11, weight: 'bold' },
+                            boxWidth: 15,
+                            padding: 8
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        display: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#888',
+                            font: { size: 9 },
+                            maxTicksLimit: 8
+                        }
+                    },
+                    y: {
+                        beginAtZero: false,
+                        ticks: {
+                            color: '#aaa',
+                            font: { size: 10 },
+                            callback: function(value) {
+                                return value.toFixed(0) + ' °C';
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.08)',
+                            drawBorder: false
+                        }
+                    }
+                },
+                animation: false
+            }
+        });
+    }
+
+    function updateChart(hpBar, bpBar, tDep, tRet, tExt) {
+        if (!pressureChart || !tempChart) return;
+
+        state.chartTime++;
+        state.timeLabels.push(state.chartTime + 's');
+        
+        state.hpHistory.push(hpBar);
+        state.bpHistory.push(bpBar);
+        state.tDepHistory.push(tDep);
+        state.tRetHistory.push(tRet);
+        state.tExtHistory.push(tExt);
+
+        const maxPoints = 60;
+        if (state.timeLabels.length > maxPoints) {
+            state.timeLabels.shift();
+            state.hpHistory.shift();
+            state.bpHistory.shift();
+            state.tDepHistory.shift();
+            state.tRetHistory.shift();
+            state.tExtHistory.shift();
+        }
+
+        pressureChart.update();
+        tempChart.update();
+    }
+
+    // --- LOGGING ---
+    function logAction(message, type = 'info') {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('fr-FR');
+        
+        const logEntry = {
+            time: timeStr,
+            message: message,
+            type: type,
+            timestamp: now
+        };
+        
+        state.logs.push(logEntry);
+        
+        const logDiv = document.createElement('div');
+        logDiv.className = 'log-entry';
+        
+        if (type === 'warning') logDiv.classList.add('log-warning');
+        else if (type === 'error') logDiv.classList.add('log-error');
+        else if (type === 'success') logDiv.classList.add('log-success');
+        
+        logDiv.innerHTML = `<span class="log-time">[${timeStr}]</span> ${message}`;
+        
+        const logbook = document.getElementById('logbook');
+        logbook.appendChild(logDiv);
+        logbook.scrollTop = logbook.scrollHeight;
+    }
+
+    function clearLogs() {
+        state.logs = [];
+        document.getElementById('logbook').innerHTML = '';
+        logAction('Journal réinitialisé', 'info');
+    }
+
+    function addAlert(message) {
+        if (!state.alerts.includes(message)) {
+            state.alerts.push(message);
+            updateAlertBox();
+        }
+    }
+
+    function removeAlert(message) {
+        const index = state.alerts.indexOf(message);
+        if (index > -1) {
+            state.alerts.splice(index, 1);
+            updateAlertBox();
+        }
+    }
+
+    function updateAlertBox() {
+        const box = document.getElementById('alertBox');
+        if (state.alerts.length > 0) {
+            box.innerHTML = state.alerts.map(a => '⚠️ ' + a).join('<br>');
+            box.style.display = 'block';
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+    // --- NETTOYAGE TEXTE POUR PDF ---
+    function cleanTextForPDF(text) {
+        if (typeof text !== 'string') return text;
+        // Remplacement des symboles et emojis par du texte simple
+        // pour assurer la compatibilité avec les polices PDF standard.
+        let cleanedText = text
+            .replace(/°/g, ' deg')
+            .replace(/🚀|✅|✓/g, '[OK]')
+            .replace(/⛔|⚠️|🚨|warning/g, '[ALERTE]')
+            .replace(/🔴/g, '[PANNE]')
+            .replace(/📚|info/g, '[INFO]')
+            .replace(/🔓/g, '[REARME]')
+            .replace(/📄/g, '[PDF]')
+            .replace(/⚡/g, '[DEGIVRAGE]')
+            .replace(/🔥/g, '[CHAUD]')
+            .replace(/❄️/g, '[FROID]')
+            .replace(/🔄/g, '[POMPE]')
+            .replace(/🛠️|⚙️|📊|📋|🎮|📐|🌡️/g, '') // Supprime les icônes de section
+            .replace(/↑/g, '(hausse)')
+            .replace(/↓/g, '(baisse)');
+        
+        // Supprime les caractères qui ne font pas partie de l'encodage Latin-1 (ISO-8859-1)
+        // que jsPDF utilise par défaut. Cela préserve les accents français (é, à, ç...).
+        cleanedText = cleanedText.replace(/[^\u0020-\u007E\u00A0-\u00FF]/g, '');
+        
+        return cleanedText;
+    }
+
+    // --- GÉNÉRATION PDF ---
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        doc.setFillColor(33, 150, 243);
+        doc.rect(0, 0, 210, 35, 'F');
+        
+        doc.setFontSize(28);
+        doc.setTextColor(255, 255, 255);
+        doc.setFont(undefined, 'bold');
+        doc.text('DEXFORMA', 20, 20);
+        
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'normal');
+        doc.text(cleanTextForPDF('PAC Air-Eau - Rapport d\'Intervention'), 20, 28);
+        
+        doc.setFontSize(9);
+        doc.setTextColor(240, 240, 240);
+        doc.text(cleanTextForPDF(`${new Date().toLocaleString('fr-FR')}`), 150, 20);
+        doc.text(cleanTextForPDF(`Mode: ${state.mode === 'winter' ? 'Chauffage' : 'Climatisation'}`), 150, 26);
+        
+        doc.setTextColor(0, 0, 0);
+        
+        let y = 45;
+        doc.setFontSize(14);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(33, 150, 243);
+        doc.text(cleanTextForPDF('1. PARAMÈTRES TECHNIQUES'), 20, y);
+        
+        y += 8;
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+        
+        const perfData = [
+            ['COP', document.getElementById('copDisp').innerText],
+            ['Puissance', `${document.getElementById('pCalDisp').innerText} kW`],
+            ['T° Ext', `${state.tExt.toFixed(1)} °C`],
+            ['T° Départ', `${document.getElementById('tDepDisp').innerText} °C`],
+            ['T° Retour', `${document.getElementById('tRetDisp').innerText} °C`],
+            ['Consigne', `${document.getElementById('consDisp').innerText} °C`]
+        ];
+        
+        perfData.forEach(row => {
+            doc.setFont(undefined, 'bold');
+            doc.text(cleanTextForPDF(`${row[0]}:`), 25, y);
+            doc.setFont(undefined, 'normal');
+            doc.text(cleanTextForPDF(row[1]), 100, y);
+            y += 6;
+        });
+        
+        y += 5;
+        
+        doc.setFontSize(14);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(33, 150, 243);
+        doc.text(cleanTextForPDF('2. CIRCUIT FRIGORIFIQUE'), 20, y);
+        
+        y += 8;
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+        
+        const frigoData = [
+            ['HP', `${document.getElementById('hpDisp').innerText} bar`],
+            ['BP', `${document.getElementById('bpDisp').innerText} bar`],
+            ['T° Évap', `${document.getElementById('tEvapDisp').innerText} °C`],
+            ['T° Cond', `${document.getElementById('tCondDisp').innerText} °C`]
+        ];
+        
+        frigoData.forEach(row => {
+            doc.setFont(undefined, 'bold');
+            doc.text(cleanTextForPDF(`${row[0]}:`), 25, y);
+            doc.setFont(undefined, 'normal');
+            doc.text(cleanTextForPDF(row[1]), 100, y);
+            y += 6;
+        });
+        
+        y += 5;
+        
+        doc.setFontSize(14);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(33, 150, 243);
+        doc.text(cleanTextForPDF('3. DIAGNOSTICS'), 20, y);
+        
+        y += 8;
+        doc.setFontSize(10);
+        
+        const faults = [];
+        if (state.faultEvap) faults.push('Évaporateur encrassé');
+        if (state.faultPump) faults.push('Pompe bloquée');
+        if (state.faultFlow) faults.push('Défaut débitmètre');
+        if (state.faultSensor) faults.push('Sonde défaillante');
+        
+        if (faults.length > 0) {
+            doc.setTextColor(244, 67, 54);
+            doc.setFont(undefined, 'bold');
+            faults.forEach(f => {
+                doc.text(cleanTextForPDF(`⚠ ${f}`), 25, y);
+                y += 6;
+            });
+        } else {
+            doc.setTextColor(76, 175, 80);
+            doc.setFont(undefined, 'bold');
+            doc.text(cleanTextForPDF('✓ Système nominal'), 25, y);
+            y += 6;
+        }
+        
+        doc.setTextColor(0, 0, 0);
+        y += 5;
+        
+        doc.setFontSize(14);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(33, 150, 243);
+        doc.text(cleanTextForPDF('4. JOURNAL (15 derniers)'), 20, y);
+        
+        y += 8;
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(0, 0, 0);
+        
+        const recentLogs = state.logs.slice(-15);
+        
+        recentLogs.forEach(log => {
+            if (y > 270) {
+                doc.addPage();
+                y = 20;
+            }
+            
+            if (log.type === 'error') doc.setTextColor(244, 67, 54);
+            else if (log.type === 'warning') doc.setTextColor(255, 152, 0);
+            else if (log.type === 'success') doc.setTextColor(76, 175, 80);
+            else doc.setTextColor(0, 0, 0);
+            
+            doc.text(cleanTextForPDF(`[${log.time}] ${log.message}`), 25, y);
+            y += 5;
+        });
+        
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text(cleanTextForPDF(`DEXFORMA - Page ${i}/${pageCount}`), 105, 290, { align: 'center' });
+        }
+        
+        const fileName = `Rapport_PAC_${new Date().toISOString().slice(0,10)}.pdf`;
+        doc.save(fileName);
+        
+        logAction(`📄 PDF: ${fileName}`, 'success');
+    }
+
+    // --- CONTRÔLES ---
+    function updateTExt(v) {
+        state.tExt = parseFloat(v);
+        document.getElementById('txtTExt').innerText = v;
+        logAction(`T° ext: ${v}°C`);
+    }
+
+    function resetSafety() {
+        // Réarmement manuel de toutes les sécurités
+        state.isSafetyLocked = false;
+        state.pressostatHPTripped = false;
+        state.safetyShutdown = false;
+        state.freezeAlertActive = false;
+        state.overheatAlertActive = false;
+        state.safetyTimer = 0;
+        
+        // Force la baisse de pression virtuelle pour permettre le redémarrage
+        state.hpBarSmooth = Math.min(state.hpBarSmooth, 20);
+        
+        document.getElementById('freezeAlert').style.display = 'none';
+        document.getElementById('overheatAlert').style.display = 'none';
+        document.getElementById('resetSafetyBtn').style.display = 'none';
+        document.getElementById('resetSafetyBtn').classList.remove('btn-blink');
+        
+        logAction('🔓 RÉARMEMENT SÉCURITÉ : Toutes les sécurités ont été réarmées manuellement', 'success');
+        logAction('✅ Système prêt à redémarrer (vérifier que toutes les pannes sont corrigées)', 'success');
+    }
+
+    function toggleFault(type) {
+        if(type === 'evap') {
+            state.faultEvap = !state.faultEvap;
+            document.getElementById('faultEvap').classList.toggle('active');
+            if (state.faultEvap) {
+                if (state.mode === 'winter') {
+                    logAction('🔴 PANNE ACTIVÉE: ÉVAPORATEUR encrassé (ext.) - BP va chuter', 'error');
+                } else {
+                    logAction('🔴 PANNE ACTIVÉE: CONDENSEUR encrassé (ext.) - HP va monter + Pressostat', 'error');
+                }
+            } else {
+                logAction('✅ RÉPARATION: Échangeur extérieur OK', 'success');
+            }
+        } else if(type === 'pump') {
+            state.faultPump = !state.faultPump;
+            document.getElementById('faultPump').classList.toggle('active');
+            if (state.faultPump) {
+                logAction('🔴 PANNE ACTIVÉE: Pompe circulation bloquée - Débit nul', 'error');
+                // Démarrer le compteur de sécurité
+                state.safetyTimer = 0;
+                state.safetyShutdown = false;
+            } else {
+                logAction('✅ RÉPARATION: Pompe OK - Réarmement pressostat', 'success');
+                // Réinitialiser TOUTES les alertes de sécurité
+                state.safetyTimer = 0;
+                state.safetyShutdown = false;
+                state.freezeAlertActive = false;
+                state.overheatAlertActive = false;
+                state.pressostatHPTripped = false; // RESET PRESSOSTAT
+                document.getElementById('freezeAlert').style.display = 'none';
+                document.getElementById('overheatAlert').style.display = 'none';
+            }
+        } else if(type === 'flow') {
+            state.faultFlow = !state.faultFlow;
+            document.getElementById('faultFlow').classList.toggle('active');
+            if (state.faultFlow) {
+                logAction('🔴 PANNE ACTIVÉE: Défaut débitmètre - Erreur E02', 'error');
+            } else {
+                logAction('✅ RÉPARATION: Débitmètre OK', 'success');
+            }
+        } else if(type === 'sensor') {
+            state.faultSensor = !state.faultSensor;
+            document.getElementById('faultSensor').classList.toggle('active');
+            if (state.faultSensor) {
+                logAction('🔴 PANNE ACTIVÉE: Sonde température défaillante - Court-circuit', 'error');
+            } else {
+                logAction('✅ RÉPARATION: Sonde OK', 'success');
+            }
+        } else if(type === 'gas') {
+            // NOUVELLE PANNE : Manque de gaz frigorigène
+            state.faultGas = !state.faultGas;
+            document.getElementById('faultGas').classList.toggle('active');
+            if (state.faultGas) {
+                logAction('🔴 PANNE ACTIVÉE: Fuite / Manque de gaz R32 - Charge insuffisante', 'error');
+                logAction('⚠️ Symptômes attendus : BP basse, HP basse, Surchauffe élevée, COP faible', 'warning');
+            } else {
+                logAction('✅ RÉPARATION: Charge gaz R32 restaurée', 'success');
+            }
+        }
+    }
+
+    function toggleMode() {
+        state.mode = state.mode === 'winter' ? 'summer' : 'winter';
+        const btn = document.getElementById('modeBtn');
+        const badge = document.getElementById('modeBadge');
+        const emitter = document.getElementById('emitterLabel');
+        const extLabel = document.getElementById('extLabel');
+        const intLabel = document.getElementById('intLabel');
+        const compressorLabel = document.getElementById('compressorLabel');
+        const fanIcon = document.getElementById('fan').querySelector('i');
+        const fanIcon = document.getElementById('fan-icon');
+        const unitInt = document.querySelector('.unit-int');
+        
+        if (state.mode === 'summer') {
+            // MODE ÉTÉ: REFROIDISSEMENT - Déshumidification
+            btn.innerText = 'Basculer en Mode HIVER';
+            btn.classList.remove('winter');
+            badge.innerHTML = '<i class="fa-solid fa-fan"></i> MODE ÉTÉ';
+            unitInt.classList.add('summer-mode');
+            badge.classList.add('summer');
+            document.getElementById('lblCOP').innerText = 'EER Actuel';
+            
+            // Schéma réversible - été
+            fanIcon.style.color = '#ff4d4d';
+            extLabel.innerText = 'CONDENSEUR'; // 🔥 rejette chaleur dehors
+            intLabel.innerText = 'ÉVAPORATEUR'; // ❄️ prélève chaleur dedans
+            compressorLabel.innerText = 'UNITÉ INTÉRIEUR';
+            emitter.innerText = 'VENTILO-CONVECTEUR';
+            
+            // Réinitialiser températures pour l'été (7°C départ pour déshumidifier)
+            state.tExt = 32; // Jour chaud en été
+            state.tEauDepart = 7;
+            state.tEauRetour = 12;
+            state.consigne = 7; // Consigne par défaut en froid
+            state.freq = 0;
+            document.getElementById('txtTExt').innerText = '32';
+            
+            // Inversion des couleurs pour été (immédiat)
+            document.getElementById('pipe1').style.background = '#00bcd4';
+            document.getElementById('pipe2').style.background = '#f44336';
+            document.getElementById('pipe3').style.background = '#1976d2';
+            document.getElementById('pipe4').style.background = '#d32f2f';
+            
+            logAction('Mode CLIMATISATION (T° ext: 32°C, départ 7°C)', 'warning');
+        } else {
+            // MODE HIVER: CHAUFFAGE
+            btn.innerText = 'Basculer en Mode ÉTÉ';
+            btn.classList.add('winter');
+            badge.innerHTML = '<i class="fa-solid fa-fan"></i> MODE HIVER';
+            unitInt.classList.remove('summer-mode');
+            badge.classList.remove('summer');
+            document.getElementById('lblCOP').innerText = 'COP Actuel';
+            
+            // Schéma réversible - hiver
+            fanIcon.style.color = '#00d1ff';
+            extLabel.innerText = 'ÉVAPORATEUR'; // ❄️ prélève chaleur dehors
+            intLabel.innerText = 'CONDENSEUR'; // 🔥 rejette chaleur dedans
+            compressorLabel.innerText = 'UNITÉ INTÉRIEUR';
+            emitter.innerText = 'ÉMETTEUR';
+            
+            // Réinitialiser températures pour l'hiver
+            state.tExt = 5; // Jour froid en hiver
+            state.tEauDepart = 30;
+            state.tEauRetour = 30;
+            state.freq = 0;
+            document.getElementById('txtTExt').innerText = '5';
+            
+            // Couleurs normales pour hiver (immédiat)
+            document.getElementById('pipe1').style.background = '#f44336';
+            document.getElementById('pipe2').style.background = '#00bcd4';
+            document.getElementById('pipe3').style.background = '#d32f2f';
+            document.getElementById('pipe4').style.background = '#1976d2';
+            
+            logAction('Mode CHAUFFAGE (T° ext: 5°C, départ 30°C)', 'success');
+        }
+    }
+
+    function updateUI() {
+        // 1. Gestion de l'état d'activité (Est-ce que ça tourne ?)
+        const isRunning = state.freq > 1; // Le compresseur tourne si freq > 1%
+        const compVisual = document.getElementById('compressorLabel');
+        const pumpIcon = document.getElementById('pumpIcon');
+        const fanIcon = document.getElementById('fan').querySelector('i');
+        const fanIcon = document.getElementById('fan-icon');
+
+        // Animation du ventilateur
+        if (isRunning) {
+            fanIcon.classList.add('fa-spin');
+        } else {
+            fanIcon.classList.remove('fa-spin');
+        }
+
+        // 2. Couleurs dynamiques selon le MODE
+        let activeColor;
+        const loiEauStatus = document.getElementById('loiEauStatus');
+        if (state.mode === 'summer') {
+            activeColor = '#00bcd4'; // BLEU Cyan pour l'été
+            document.getElementById('modeBadge').style.background = 'var(--cold)';
+            // Le texte du badge est maintenant géré dans toggleMode()
+            if (loiEauStatus) loiEauStatus.style.display = 'none';
+            fanIcon.style.color = '#ff4d4d';
+        } else {
+            activeColor = 'var(--hot)'; // ROUGE pour l'hiver
+            document.getElementById('modeBadge').style.background = 'var(--hot)';
+            // Le texte du badge est maintenant géré dans toggleMode()
+            if (loiEauStatus) loiEauStatus.style.display = 'inline-block';
+            fanIcon.style.color = '#00d1ff';
+        }
+
+        // 3. ALLUMAGE DE LA LED ET DES COMPOSANTS
+        if (isRunning) {
+            // SI ÇA TOURNE : On allume en couleur (Bleu ou Rouge selon le mode)
+            compVisual.style.color = activeColor;
+            compVisual.style.textShadow = `0 0 10px ${activeColor}`; // Effet LED brillante
+            pumpIcon.style.opacity = "1";
+            pumpIcon.style.color = activeColor;
+            
+            // On active le flux dans les tuyaux
+            document.querySelectorAll('.pipe-flow').forEach(flow => {
+                flow.style.display = 'block';
+            });
+        } else {
+            // SI ARRÊTÉ : On éteint tout (Gris)
+            compVisual.style.color = '#555';
+            compVisual.style.textShadow = 'none';
+            pumpIcon.style.opacity = "0.3";
+            pumpIcon.style.color = '#fff';
+            
+            document.querySelectorAll('.pipe-flow').forEach(flow => {
+                flow.style.display = 'none';
+            });
+        }
+
+        // 4. Inversion visuelle des tuyaux (Départ/Retour)
+        const pipeDepart = document.getElementById('pipe3');
+        pipeDepart.style.background = isRunning ? activeColor : '#444';
+
+        // 5. GESTION DES LEDS (Compresseur & Pompe)
+        // La LED Compresseur est TOUJOURS VERTE quand ça tourne (indépendant du mode chaud/froid)
+        const ledComp = document.getElementById('ledComp');
+        if (state.freq > 0 && !state.safetyShutdown && !state.pressostatHPTripped) {
+            ledComp.classList.add('on'); // Vert
+            ledComp.classList.remove('err');
+        } else if (state.safetyShutdown || state.pressostatHPTripped) {
+            ledComp.classList.remove('on');
+            ledComp.classList.add('err'); // Rouge (Défaut)
+        } else {
+            ledComp.classList.remove('on');
+            ledComp.classList.remove('err');
+        }
+
+        const ledPump = document.getElementById('ledPump');
+        if (!state.faultPump) {
+            ledPump.classList.add('on');
+            ledPump.classList.remove('err');
+        } else {
+            ledPump.classList.remove('on');
+            ledPump.classList.add('err');
+        }
+    }
+
+    // --- BOUCLE PRINCIPALE ---
+    function loop() {
+        state.pente = parseFloat(document.getElementById('pente').innerText.replace(',', '.'));
+        state.pied = parseFloat(document.getElementById('pied').innerText.replace(',', '.'));
+        
+        // LOI D'EAU
+        if (state.mode === 'winter') {
+            state.consigne = state.pied + state.pente * (20 - state.tExt);
+            state.consigne = Math.min(Math.max(state.consigne, 25), 55);
+        }
+        // En mode ÉTÉ, on laisse la consigne manuelle (ne pas l'écraser par une loi d'eau)
+        
+        // Ne pas écraser la valeur si l'utilisateur est en train de taper dedans
+        if (document.activeElement.id !== 'consDisp') {
+            document.getElementById('consDisp').innerText = state.consigne.toFixed(1);
+        }
+
+        // DÉGIVRAGE
+        if (state.mode === 'winter' && state.tExt < 3 && !state.defrosting) {
+            state.frostLevel += 0.02;
+            if (state.frostLevel > 1) {
+                state.defrosting = true;
+                state.defrostTimer = 0;
+                logAction('⚡ DÉGIVRAGE démarré', 'warning');
+            }
+        }
+        
+        if (state.defrosting) {
+            state.defrostTimer++;
+            document.getElementById('defrostStatus').style.display = 'block';
+            document.getElementById('frost').classList.add('active');
+            
+            if (state.defrostTimer > 30) {
+                state.defrosting = false;
+                state.frostLevel = 0;
+                document.getElementById('defrostStatus').style.display = 'none';
+                document.getElementById('frost').classList.remove('active');
+                logAction('✓ DÉGIVRAGE terminé', 'success');
+            }
+        } else {
+            document.getElementById('defrostStatus').style.display = 'none';
+            if (state.tExt >= 3) {
+                state.frostLevel = Math.max(0, state.frostLevel - 0.01);
+            }
+        }
+
+        // RÉGULATION - Arrêt si défaut débitmètre ou sonde OU SÉCURITÉ VERROUILLÉE
+        let targetTemp = state.mode === 'winter' ? state.tEauDepart : state.tEauRetour;
+        let ecart = state.consigne - targetTemp;
+        
+        // BLOCAGE ABSOLU : Si sécurité verrouillée, compresseur OFF
+        if (state.isSafetyLocked) {
+            state.freq = 0;
+        }
+        // PANNE 3: Défaut débitmètre → Arrêt immédiat compresseur
+        // PANNE 4: Sonde défaillante → Arrêt immédiat par sécurité
+        else if (state.faultFlow || state.faultSensor) {
+            state.freq = 0; // Arrêt compresseur
+        } else if (!state.defrosting && !state.faultPump) {
+            // Régulation normale SEULEMENT si pompe OK et pas de sécurité
+            if (Math.abs(ecart) > 0.5) {
+                if (state.mode === 'winter') {
+                    if (ecart > 0.5) state.freq = Math.min(state.freq + 2, 100);
+                    else if (ecart < -0.5) state.freq = Math.max(state.freq - 3, 0);
+                } else {
+                    // ÉTÉ : Inversion (Si T° > Consigne => Ecart < 0 => On accélère pour refroidir)
+                    if (ecart < -0.5) state.freq = Math.min(state.freq + 2, 100);
+                    else if (ecart > 0.5) state.freq = Math.max(state.freq - 3, 0);
+                }
+            }
+        } else if (state.defrosting) {
+            state.freq = 80;
+        }
+        // Si pompe bloquée, freq reste ce qu'il est (sauf arrêt sécurité plus tard)
+
+        // ============================================================================
+        // PANNE 2 : POMPE BLOQUÉE - PRIORITÉ ABSOLUE
+        // ============================================================================
+        // Cette panne ÉCRASE toutes les autres variables
+        // ============================================================================
+        
+        let debitEau = 0; // Débit d'eau en L/min
+        let pCalWatt = 0; // Puissance thermique en W
+        let cop = 0; // COP
+        
+        if (state.faultPump) {
+            // ========== POMPE BLOQUÉE : TOUS LES CALCULS SONT ÉCRASÉS ==========
+            
+            // 1. DÉBIT = 0 L/min (pas de circulation)
+            debitEau = 0;
+            
+            // 2. PUISSANCE = 0 W (sans débit, pas de transfert de calories)
+            pCalWatt = 0;
+            
+            // 3. COP = 0.00 (pas de production, pas de COP)
+            cop = 0;
+            
+            // 4. TEMPÉRATURES D'EAU DÉCONNECTÉES
+            if (state.freq > 0 && !state.defrosting && !state.safetyShutdown) {
+                // Compresseur tourne mais eau stagne
+                
+                if (state.mode === 'winter') {
+                    // ============================================================================
+                    // MODE HIVER : LIEN THERMIQUE DIRECT
+                    // ============================================================================
+                    // T° DÉPART → T° CONDENSATION (lien physique direct)
+                    // Si gaz à 64°C, eau monte vers 64°C
+                    // La T° de condensation sera calculée plus tard, on utilise une estimation
+                    
+                    // Pour l'instant, on force la montée rapide
+                    // La vraie tCond sera calculée après et on ajustera
+                    if (state.tEauDepart < 65) {
+                        state.tEauDepart += 1.8; // Monte très rapidement
+                        
+                        if (Math.abs(state.tEauDepart - 55) < 1.8 && state.tEauDepart >= 55) {
+                            logAction('🔥 POMPE BLOQUÉE - T° départ 55°C : Tend vers T° condensation', 'error');
+                        }
+                        if (Math.abs(state.tEauDepart - 60) < 1.8 && state.tEauDepart >= 60) {
+                            logAction('🔥 CRITIQUE - T° départ 60°C : Égale presque T° gaz !', 'error');
+                        }
+                    }
+                    
+                    // T° RETOUR : Descend TRÈS LENTEMENT vers température ambiante
+                    if (state.tEauRetour > 20) {
+                        state.tEauRetour -= 0.05; // Inertie thermique
+                    }
+                    
+                } else {
+                    // ============================================================================
+                    // MODE ÉTÉ : LIEN THERMIQUE DIRECT
+                    // ============================================================================
+                    // T° DÉPART → T° ÉVAPORATION
+                    if (state.tEauDepart > 0) {
+                        state.tEauDepart -= 0.8;
+                        
+                        if (Math.abs(state.tEauDepart - 5) < 1 && state.tEauDepart <= 5) {
+                            logAction('❄️ POMPE BLOQUÉE - T° départ 5°C : Tend vers T° évaporation', 'error');
+                        }
+                        if (Math.abs(state.tEauDepart - 2) < 1 && state.tEauDepart <= 2) {
+                            logAction('❄️ CRITIQUE - T° départ 2°C : Égale presque T° gaz !', 'error');
+                        }
+                    }
+                    
+                    // T° RETOUR : Monte TRÈS LENTEMENT vers température ambiante
+                    if (state.tEauRetour < 25) {
+                        state.tEauRetour += 0.05;
+                    }
+                }
+            } else if (state.safetyShutdown || state.pressostatHPTripped) {
+                // ============================================================================
+                // COMPRESSEUR ARRÊTÉ PAR SÉCURITÉ - INERTIE THERMIQUE
+                // ============================================================================
+                // Les températures d'eau NE TOMBENT PAS instantanément
+                // Elles redescendent TRÈS LENTEMENT (inertie thermique de l'eau)
+                
+                if (state.mode === 'winter') {
+                    // T° Départ : Refroidissement TRÈS LENT (eau chaude met du temps à refroidir)
+                    // De 60°C → 24°C prendra plusieurs minutes
+                    if (state.tEauDepart > 25) {
+                        state.tEauDepart -= 0.15; // Refroidissement TRÈS lent
+                    }
+                    // T° Retour aussi
+                    if (state.tEauRetour > 20) {
+                        state.tEauRetour -= 0.08;
+                    }
+                } else {
+                    // T° Départ : Réchauffement TRÈS LENT
+                    if (state.tEauDepart < 20) {
+                        state.tEauDepart += 0.15;
+                    }
+                    // T° Retour aussi
+                    if (state.tEauRetour < 25) {
+                        state.tEauRetour += 0.08;
+                    }
+                }
+            }
+            
+        } else {
+            // ========== POMPE OK : CALCULS NORMAUX ==========
+            // Continuer avec la régulation hydraulique normale (plus bas)
+        }
+
+        // THERMODYNAMIQUE PROFESSIONNELLE - Formules réalistes R32
+        let tEvap, tCond;
+        
+        if (state.mode === 'winter') {
+            // HIVER: Évaporateur dehors (prélève chaleur), Condenseur dedans (rejette)
+            
+            // PANNE 1: Évaporateur encrassé → Augmente deltaEvap à 22°C (au lieu de 8°C)
+            // Conséquence : tEvap CHUTE → BP CHUTE (relation P/T)
+            let deltaEvap = state.faultEvap ? 22 : 8;
+            tEvap = state.tExt - (deltaEvap + (state.freq/20));
+            
+            // PANNE 2: Pompe bloquée → Pas d'échange hydraulique, tEvap remonte
+            // Conséquence : tEvap MONTE → BP MONTE (relation P/T)
+            if (state.faultPump) {
+                tEvap += 12; // Évaporateur paralysé
+            }
+            
+            // PANNE 3: Défaut débitmètre → Compresseur arrêté, pressions s'égalisent
+            // Conséquence : tEvap MONTE → BP MONTE (relation P/T)
+            if (state.faultFlow) {
+                tEvap += 8;
+            }
+            
+            // ========== PANNE 5: MANQUE DE GAZ FRIGORIGÈNE ==========
+            // Physique : Moins de gaz → Moins de matière à évaporer
+            // Conséquence : BP S'EFFONDRE (1-2 bars), Surchauffe augmente
+            if (state.faultGas) {
+                tEvap -= 25; // Évaporation difficile (manque de gaz)
+            }
+            
+            // Condensation - PANNE 2: Pompe bloquée → Mauvais échange
+            // Conséquence : tCond MONTE → HP MONTE (relation P/T)
+            // MODIFICATION : Ecart max 7°C en fonctionnement normal (2 + 5)
+            let deltaCond = state.faultPump ? 25 : 2;
+            tCond = Math.min(65, state.tEauDepart + deltaCond + (state.freq/20));
+            
+            // PANNE 5: MANQUE DE GAZ → HP baisse aussi (moins de gaz à comprimer)
+            // Mais surchauffe augmente (gaz moins dense)
+            if (state.faultGas) {
+                tCond -= 8; // HP plus basse
+                // La surchauffe ferait monter la T° de refoulement, mais on simplifie ici
+            }
+            
+            // ========== LIEN THERMIQUE : T° EAU DÉPART → T° CONDENSATION ==========
+            if (state.faultPump && state.freq > 0 && !state.safetyShutdown) {
+                // Forcer T° Départ à tendre vers tCond (lien physique direct)
+                if (Math.abs(state.tEauDepart - tCond) > 1) {
+                    // Écart important : ajuster rapidement
+                    state.tEauDepart += (tCond - state.tEauDepart) * 0.15;
+                }
+            }
+            
+        } else {
+            // ÉTÉ: Évaporateur dedans (prélève chaleur), Condenseur dehors (rejette)
+            
+            // Évaporateur intérieur - PANNE 2: Pompe bloquée affecte l'évaporation
+            let deltaEvapEte = 5;
+            tEvap = state.tEauDepart - deltaEvapEte - (state.freq/20);
+            
+            // PANNE 2: Pompe bloquée → tEvap MONTE → BP MONTE (relation P/T)
+            if (state.faultPump) {
+                tEvap += 12;
+            }
+            
+            // PANNE 3: Défaut débitmètre → tEvap MONTE → BP MONTE (relation P/T)
+            if (state.faultFlow) {
+                tEvap += 8;
+            }
+            
+            // PANNE 5: MANQUE DE GAZ en été
+            if (state.faultGas) {
+                tEvap -= 20; // BP s'effondre aussi en été
+            }
+            
+            // PANNE 1 EN ÉTÉ: CONDENSEUR ENCRASSÉ dehors
+            // Conséquence : tCond MONTE → HP MONTE FORTEMENT (relation P/T)
+            // C'est ici que la relation P/T est CRITIQUE pour comprendre le pressostat !
+            let deltaCondEte = state.faultEvap ? 25 : 8; // Condenseur encrassé
+            tCond = state.tExt + deltaCondEte + (state.freq/20);
+            
+            // PANNE 2: Pompe bloquée → tCond MONTE AUSSI → HP MONTE (relation P/T)
+            if (state.faultPump) {
+                tCond += 10;
+            }
+            
+            // PANNE 5: MANQUE DE GAZ en été
+            if (state.faultGas) {
+                tCond -= 6; // HP baisse
+            }
+            
+            // PRESSOSTAT HP: Si tCond trop haute → HP trop haute → Coupure sécurité
+            // PREUVE de la relation P/T : C'est la T° qui déclenche via la pression !
+            if (tCond > 55 && state.faultEvap) {
+                state.freq = 0; // Pressostat HP coupe le compresseur
+            }
+            
+            tCond = Math.min(70, tCond);
+        }
+
+        // ============================================================================
+        // RELATION PRESSION/TEMPÉRATURE - LOI FONDAMENTALE DU CVC
+        // ============================================================================
+        // PRINCIPE DE BASE : Si T° monte → Pression monte | Si T° chute → Pression chute
+        // Courbe de saturation R32 (réfrigérant HFC)
+        // ============================================================================
+        
+        // HAUTE PRESSION (HP) - Suit la température de CONDENSATION
+        // Formule courbe saturation R32 : P(bar) ≈ 0.85 × (T°C) + 10
+        // Exemples réels R32 :
+        //   T_cond = 30°C → HP ≈ 18 bars
+        //   T_cond = 40°C → HP ≈ 26 bars
+        //   T_cond = 50°C → HP ≈ 35 bars
+        //   T_cond = 60°C → HP ≈ 44 bars (CRITIQUE - Pressostat)
+        let hpBarTarget = Math.max(5, Math.min(50, (tCond - 20) * 0.85 + 10));
+        
+        // ============================================================================
+        // LISSAGE INERTIE : HP ne change pas instantanément
+        // ============================================================================
+        state.hpBarSmooth = smooth(state.hpBarSmooth, hpBarTarget, 0.12);
+        let hpBar = state.hpBarSmooth;
+        
+        // ============================================================================
+        // SÉCURITÉ HP : PRESSOSTAT HAUTE PRESSION (avec verrouillage)
+        // ============================================================================
+        // SEUIL RÉALISTE : Si HP > 44 bars → ARRÊT IMMÉDIAT COMPRESSEUR
+        // Au-delà de 44 bars, risque d'explosion ou destruction du compresseur !
+        // VERROUILLAGE : Une fois déclenché, ne redémarre PAS automatiquement
+        // ============================================================================
+        
+        // Déclenchement du pressostat
+        if (hpBar > 44 && state.freq > 0 && !state.pressostatHPTripped) {
+            state.freq = 0;
+            state.pressostatHPTripped = true; // VERROUILLAGE LOCAL
+            state.isSafetyLocked = true; // VERROUILLAGE GLOBAL
+            state.safetyShutdown = true;
+            logAction('⛔ PRESSOSTAT HP DÉCLENCHÉ ! HP=' + hpBar.toFixed(1) + ' bar > 44 bar - ARRÊT D\'URGENCE', 'error');
+            logAction('🔧 Sécurité activée : Intervention requise. Vérifiez le circulateur.', 'error');
+            document.getElementById('resetSafetyBtn').style.display = 'block';
+            document.getElementById('resetSafetyBtn').classList.add('btn-blink');
+        }
+        
+        // Si pressostat verrouillé, forcer freq = 0 même si HP redescend
+        if (state.pressostatHPTripped) {
+            state.freq = 0;
+            addAlert('⛔ PRESSOSTAT HP VERROUILLÉ - Réarmement manuel requis (HP=' + hpBar.toFixed(1) + ' bar)');
+        }
+        
+        // ============================================================================
+        // PHYSIQUE : INERTIE THERMIQUE - Descente progressive après arrêt
+        // ============================================================================
+        if (state.pressostatHPTripped || state.freq === 0) {
+            // Compresseur arrêté → les températures et pressions redescendent LENTEMENT
+            // INERTIE THERMIQUE : rien ne tombe à zéro instantanément
+            
+            if (tCond > state.tExt + 3) {
+                tCond -= 0.3; // Refroidissement LENT (inertie)
+                // Recalculer HP avec la nouvelle tCond
+                hpBar = Math.max(5, (tCond - 20) * 0.85 + 10);
+            }
+            
+            if (tEvap < state.tExt - 2) {
+                tEvap += 0.2; // Réchauffement LENT
+            }
+        }
+        
+        // BASSE PRESSION (BP) - Suit la température d'ÉVAPORATION
+        // Formule courbe saturation R32 : P(bar) ≈ 0.12 × (T°C + 40)
+        // Exemples réels R32 :
+        //   T_evap = -10°C → BP ≈ 3.6 bars
+        //   T_evap = 0°C   → BP ≈ 4.8 bars
+        //   T_evap = +5°C  → BP ≈ 5.4 bars
+        //   T_evap = -20°C → BP ≈ 2.4 bars (Givrage !)
+        //   T_evap = -30°C → BP ≈ 1.2 bars (CRITIQUE - Évaporateur encrassé)
+        let bpBarTarget = Math.max(0.5, (tEvap + 40) * 0.12);
+        
+        // ============================================================================
+        // LISSAGE INERTIE : BP ne change pas instantanément
+        // ============================================================================
+        state.bpBarSmooth = smooth(state.bpBarSmooth, bpBarTarget, 0.12);
+        let bpBar = state.bpBarSmooth;
+        
+        // VÉRIFICATION : Si tCond augmente → hpBar augmente ✓
+        // VÉRIFICATION : Si tEvap diminue → bpBar diminue ✓
+        // ============================================================================
+
+        // ============================================================================
+        // CALCUL PUISSANCE ET COP (si pompe OK)
+        // ============================================================================
+        
+        if (!state.faultPump) {
+            // POMPE OK : Calculs normaux
+            
+            // PUISSANCE THERMIQUE RÉELLE
+            let deltaEau = Math.abs(state.tEauDepart - state.tEauRetour);
+            let debitMin = 20; // L/min (débit minimum)
+            let debitTotal = debitMin + (state.freq * 1.2); // L/min total
+            debitEau = debitTotal;
+            
+            // MODIFICATION : Puissance nulle tant que le compresseur n'a pas vraiment démarré
+            if (state.freq < 1) {
+                pCalWatt = 0;
+            } else {
+                pCalWatt = deltaEau * debitTotal * 70; // Conversion W
+            }
+            
+            // PANNE 5: MANQUE DE GAZ → Puissance s'effondre
+            if (state.faultGas) {
+                pCalWatt *= 0.3; // Perte de 70% de puissance
+            }
+
+            // COP RÉALISTE
+            let deltaT = Math.max(1, tCond - tEvap);
+            if (state.mode === 'winter') {
+                cop = (tCond + 273.15) / deltaT * 0.55; // COP Chaud
+            } else {
+                cop = (tEvap + 273.15) / deltaT * 0.55; // EER Froid
+            }
+            cop = Math.max(1.5, Math.min(8.0, cop));
+            
+            // PANNE 5: MANQUE DE GAZ → COP s'effondre
+            if (state.faultGas) {
+                cop *= 0.4; // Perte de 60% du COP
+            }
+            
+            // Afficher le COP/EER dès que le système tourne, même à basse puissance
+            if (state.freq < 1 && !state.faultPump) {
+                cop = 0;
+            }
+        }
+        // Si faultPump = true, les variables sont déjà à 0 (définies plus haut)
+        
+        // ============================================================================
+        // LISSAGE INERTIE : COP ne change pas instantanément
+        // ============================================================================
+        state.copSmooth = smooth(state.copSmooth, cop, 0.08);
+
+        // PANNE 4: Sonde défaillante → Affichage aberrant
+        let tAffichee = state.tEauDepart;
+        if (state.faultSensor) {
+            tAffichee = -50 + Math.random() * 200; // Valeur aberrante (-50°C à +150°C)
+        }
+
+        // ============================================================================
+        // RÉGULATION HYDRAULIQUE (UNIQUEMENT SI POMPE OK)
+        // ============================================================================
+        if (!state.faultPump && !state.faultFlow && !state.faultSensor && state.freq > 0 && !state.defrosting) {
+            // POMPE OK : Régulation normale vers la consigne
+            if (state.mode === 'winter') {
+                if (state.tEauDepart < state.consigne - 0.5) {
+                    state.tEauDepart += (state.freq / 100);
+                } else if (state.tEauDepart > state.consigne + 0.5) {
+                    state.tEauDepart -= (state.freq / 150);
+                }
+                state.tEauRetour = Math.max(15, state.tEauDepart - 5);
+            } else {
+                if (state.tEauDepart > state.consigne + 0.5) {
+                    state.tEauDepart -= (state.freq / 80);
+                } else if (state.tEauDepart < state.consigne - 0.5) {
+                    state.tEauDepart += (state.freq / 120);
+                }
+                state.tEauRetour = state.tEauDepart + 5;
+            }
+        }
+        // Si pompe bloquée, les températures sont déjà gérées dans la section prioritaire
+        
+        // ============================================================================
+        // LISSAGE INERTIE : Températures affichées lissées
+        // ============================================================================
+        state.tDepSmooth = smooth(state.tDepSmooth, state.tEauDepart, 0.1);
+        state.tRetSmooth = smooth(state.tRetSmooth, state.tEauRetour, 0.08);
+
+        // AFFICHAGE
+        document.getElementById('hpDisp').innerText = hpBar.toFixed(1);
+        // Code couleur HP Dynamique
+        const hpElem = document.getElementById('hpDisp');
+        if (hpBar >= 42) {
+            hpElem.style.color = '#ff1744'; // Rouge clignotant
+            hpElem.style.animation = 'text-blink-anim 0.5s infinite';
+        } else if (hpBar >= 38) {
+            hpElem.style.color = '#ff9800'; // Orange
+            hpElem.style.animation = 'none';
+        } else {
+            hpElem.style.color = '#ffffff'; // Blanc
+            hpElem.style.animation = 'none';
+        }
+
+        document.getElementById('bpDisp').innerText = bpBar.toFixed(1);
+        // BP est déjà forcé en bleu clair via style inline HTML
+
+        document.getElementById('copDisp').innerText = state.copSmooth.toFixed(2);
+        // Code couleur COP
+        document.getElementById('copDisp').style.color = state.copSmooth > 3 ? '#69f0ae' : '#ffab40';
+
+        document.getElementById('pCalDisp').innerText = (pCalWatt / 1000).toFixed(1);
+        document.getElementById('txtFreq').innerText = state.freq.toFixed(0);
+        document.getElementById('tDepDisp').innerText = (state.faultSensor ? tAffichee : state.tDepSmooth).toFixed(1);
+        document.getElementById('tRetDisp').innerText = state.tRetSmooth.toFixed(1);
+        document.getElementById('tEvapDisp').innerText = tEvap.toFixed(1);
+        document.getElementById('tCondDisp').innerText = tCond.toFixed(1);
+        
+        // ============================================================================
+        // AFFICHAGE CONDITIONNEL DES ALERTES HP ET BP
+        // ============================================================================
+        // Alerte HP : visible SI HP > 44 bar OU sécurité verrouillée
+        if (hpBar > 44 || state.pressostatHPTripped) {
+            document.getElementById('hpWarning').style.display = 'block';
+        } else {
+            document.getElementById('hpWarning').style.display = 'none';
+        }
+        
+        // Alerte BP : visible SI BP < 2 bars (manque de gaz ou autre)
+        if (bpBar < 2) {
+            document.getElementById('bpWarning').style.display = 'block';
+        } else {
+            document.getElementById('bpWarning').style.display = 'none';
+        }
+
+        updateChart(hpBar, bpBar, state.tDepSmooth, state.tRetSmooth, state.tExt);
+
+        // ============================================================================
+        // SÉCURITÉS CRITIQUES - POMPE BLOQUÉE
+        // ============================================================================
+        
+        // Réinitialiser les alertes si pas de pompe bloquée
+        if (!state.faultPump) {
+            state.freezeAlertActive = false;
+            state.overheatAlertActive = false;
+            state.safetyTimer = 0;
+            state.safetyShutdown = false;
+            document.getElementById('freezeAlert').style.display = 'none';
+            document.getElementById('overheatAlert').style.display = 'none';
+        }
+        
+        // SÉCURITÉ 1: MODE ÉTÉ - RISQUE DE GEL (T° départ < 2°C)
+        if (state.faultPump && state.mode === 'summer' && state.tEauDepart < 2) {
+            if (!state.freezeAlertActive) {
+                state.freezeAlertActive = true;
+                logAction('🚨 SÉCURITÉ: RISQUE DE GEL - T° départ = ' + state.tEauDepart.toFixed(1) + '°C', 'error');
+            }
+            document.getElementById('freezeAlert').style.display = 'block';
+            document.getElementById('overheatAlert').style.display = 'none';
+            
+            // Timer de sécurité (10 secondes = 100 itérations à 100ms)
+            state.safetyTimer++;
+            if (state.safetyTimer >= 100 && !state.safetyShutdown) {
+                state.safetyShutdown = true;
+                state.isSafetyLocked = true; // VERROUILLAGE GLOBAL
+                state.freq = 0; // Arrêt compresseur
+                logAction('⛔ ARRÊT SÉCURITÉ: Compresseur coupé après 10s - Risque de gel', 'error');
+                logAction('🔧 Sécurité activée : Intervention requise. Débloquez la pompe puis réarmez.', 'error');
+                document.getElementById('resetSafetyBtn').style.display = 'block';
+                document.getElementById('resetSafetyBtn').classList.add('btn-blink');
+            }
+        } 
+        // SÉCURITÉ 2: MODE HIVER - SURCHAUFFE HP (T° départ > 65°C)
+        else if (state.faultPump && state.mode === 'winter' && state.tEauDepart > 65) {
+            if (!state.overheatAlertActive) {
+                state.overheatAlertActive = true;
+                logAction('🚨 SÉCURITÉ: SURCHAUFFE HP - T° départ = ' + state.tEauDepart.toFixed(1) + '°C', 'error');
+            }
+            document.getElementById('overheatAlert').style.display = 'block';
+            document.getElementById('freezeAlert').style.display = 'none';
+            
+            // Timer de sécurité (10 secondes = 100 itérations à 100ms)
+            state.safetyTimer++;
+            if (state.safetyTimer >= 100 && !state.safetyShutdown) {
+                state.safetyShutdown = true;
+                state.isSafetyLocked = true; // VERROUILLAGE GLOBAL
+                state.freq = 0; // Arrêt compresseur
+                logAction('⛔ ARRÊT SÉCURITÉ: Compresseur coupé après 10s - Surchauffe HP', 'error');
+                logAction('🔧 Sécurité activée : Intervention requise. Débloquez la pompe puis réarmez.', 'error');
+                document.getElementById('resetSafetyBtn').style.display = 'block';
+                document.getElementById('resetSafetyBtn').classList.add('btn-blink');
+            }
+        } else {
+            // Pas de conditions critiques
+            document.getElementById('freezeAlert').style.display = 'none';
+            document.getElementById('overheatAlert').style.display = 'none';
+            if (state.faultPump && !state.safetyShutdown) {
+                // Pompe bloquée mais pas encore en condition critique
+                state.safetyTimer = 0;
+            }
+        }
+        
+        // Si arrêt de sécurité activé, forcer freq à 0
+        if (state.safetyShutdown) {
+            state.freq = 0;
+        }
+
+        // ALARMES - Réactions physiques cohérentes
+        state.alerts = [];
+        
+        // ALERTES DE SÉCURITÉ CRITIQUES (priorité max)
+        if (state.freezeAlertActive) {
+            addAlert('🚨 RISQUE GEL: T°=' + state.tEauDepart.toFixed(1) + '°C - Timer: ' + (state.safetyTimer/10).toFixed(0) + 's/10s');
+        }
+        if (state.overheatAlertActive) {
+            addAlert('🚨 SURCHAUFFE HP: T°=' + state.tEauDepart.toFixed(1) + '°C - Timer: ' + (state.safetyTimer/10).toFixed(0) + 's/10s');
+        }
+        if (state.pressostatHPTripped) {
+            // Alerte PERMANENTE tant que pressostat verrouillé
+            addAlert('🔒 PRESSOSTAT HP VERROUILLÉ - Réparer pompe puis réarmer (HP=' + hpBar.toFixed(1) + ' bar)');
+        }
+        if (state.safetyShutdown && !state.pressostatHPTripped) {
+            addAlert('⛔ ARRÊT SÉCURITÉ ACTIF - Compresseur coupé');
+        }
+        
+        if (state.mode === 'winter') {
+            // MODE HIVER
+            // PANNE 1: ÉVAPORATEUR ENCRASSÉ - BP s'effondre
+            if (state.faultEvap) {
+                if (bpBar < 2.5) {
+                    addAlert('Évaporateur encrassé - BP=' + bpBar.toFixed(1) + ' bar - Risque givrage sévère');
+                }
+            }
+        } else {
+            // MODE ÉTÉ
+            // PANNE 1: CONDENSEUR ENCRASSÉ (même bouton) - HP monte + Pressostat coupe
+            if (state.faultEvap) {
+                if (hpBar > 40) {
+                    addAlert('⚠️ CONDENSEUR ENCRASSÉ - HP=' + hpBar.toFixed(1) + ' bar - PRESSOSTAT HP DÉCLENCHÉ !');
+                }
+            }
+        }
+        
+        // PANNE 2: POMPE BLOQUÉE - HP monte en flèche (hiver ET été)
+        if (state.faultPump) {
+            if (hpBar > 35) {
+                addAlert('⚠️ DÉFAUT DÉBIT: HP critique=' + hpBar.toFixed(1) + ' bar - Puissance=' + (pCalWatt / 1000).toFixed(1) + 'kW');
+            }
+        }
+        
+        // PANNE 3: DÉBITMÈTRE DÉFAILLANT - Code erreur E02
+        if (state.faultFlow) {
+            addAlert('Erreur E02: Débitmètre hors service - Compresseur arrêté (sécurité)');
+        }
+        
+        // PANNE 4: SONDE TEMPÉRATURE DÉFAILLANTE
+        if (state.faultSensor) {
+            addAlert('Court-circuit sonde départ (T°=' + tAffichee.toFixed(1) + '°C) - PAC en sécurité');
+        }
+        
+        // PANNE 5: MANQUE DE GAZ FRIGORIGÈNE - BP s'effondre
+        if (state.faultGas) {
+            if (bpBar < 2.0) {
+                addAlert('⚠️ DÉFAUT BP CRITIQUE: Manque de charge probable (BP=' + bpBar.toFixed(1) + ' bar)');
+            }
+            addAlert('Fuite/Manque de gaz R32 - COP=' + state.copSmooth.toFixed(2) + ' - Puissance=' + (pCalWatt / 1000).toFixed(1) + 'kW');
+        }
+        
+        updateAlertBox();
+
+        updateUI();
+
+        setTimeout(loop, 100);
+    }
+
+    // CONFIGURATION DES CHAMPS ÉDITABLES
+    function setupEditableFields() {
+        const fields = [
+            { id: 'txtTExt', min: -20, max: 40, type: 'text' },
+            { id: 'consDisp', min: 20, max: 60, type: 'cons' },
+            { id: 'pente', min: 0.1, max: 3.0, type: 'setting' },
+            { id: 'pied', min: 15, max: 55, type: 'setting' }
+        ];
+
+        fields.forEach(field => {
+            const el = document.getElementById(field.id);
+            if (!el) return;
+
+            el.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    el.blur(); // Valider la saisie
+                }
+            });
+
+            el.addEventListener('blur', function() {
+                let val = parseFloat(el.innerText.replace(',', '.'));
+                
+                // Validation et Limites de sécurité
+                if (isNaN(val)) {
+                    val = (field.type === 'text') ? state.tExt : state.consigne;
+                } else {
+                    val = Math.max(field.min, Math.min(field.max, val));
+                }
+
+                // Application des valeurs
+                if (field.type === 'text') {
+                    updateTExt(val);
+                    const slider = document.querySelector('input[type=range]');
+                    if (slider) slider.value = val;
+                    logAction(`T° ext modifiée manuellement: ${val}°C`);
+                } else if (field.type === 'cons') {
+                    if (state.mode === 'winter') {
+                        // Recalcul intelligent du Pied de courbe pour correspondre à la consigne demandée
+                        let newPied = val - state.pente * (20 - state.tExt);
+                        newPied = Math.max(20, Math.min(50, newPied));
+                        state.pied = newPied;
+                        document.getElementById('pied').innerText = newPied.toFixed(1);
+                        logAction(`Consigne forcée à ${val}°C (Pied ajusté à ${newPied.toFixed(1)})`);
+                    } else {
+                        // Mode ÉTÉ : Mise à jour directe de la consigne
+                        state.consigne = val;
+                        logAction(`Consigne FROID réglée à ${val}°C`, 'success');
+                    }
+                } else if (field.type === 'setting') {
+                    logAction(`Paramètre ${field.id} modifié: ${val}`);
+                }
+                el.innerText = val.toFixed(1); // Feedback visuel immédiat
+            });
+        });
+    }
+
+    // DÉMARRAGE
+    logAction('� Centre de contrôle DEXFORMA v1.0 Prêt', 'success');
+    logAction('� RAPPEL CVC: Pression ↔ Température (loi de saturation R32)', 'info');
+    logAction('   • Si T° condensation ↑ → HP ↑  |  Si T° évaporation ↓ → BP ↓', 'info');
+    logAction('✅ Fluide R32 (HFC) conforme Règlement F-Gaz EU 517/2014', 'success');
+    logAction('⛔ R22 (HCFC) interdit depuis 2015 - Ne plus utiliser', 'warning');
+    setTimeout(initChart, 500);
+    setupEditableFields();
+    loop();
+</script>
+
+</body>
+</html>
